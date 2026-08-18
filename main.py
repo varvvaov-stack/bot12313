@@ -1,31 +1,67 @@
-import asyncio
-import logging
-from aiogram import Bot, Dispatcher
-from config import BOT_TOKEN
+import os
+import httpx
+from telegram.ext import Application, CommandHandler, MessageHandler, CallbackQueryHandler, filters
+from telegram import Update
+from telegram.request import HTTPXRequest
+from config import TOKEN
 from database import init_db
 from handlers import (
-    start, registration, menu, profile, rating,
-    who_rated_me, messages, complaints, admin
+    start,
+    help_command,
+    who_command,
+    handle_all_messages,
+    cancel_send_callback,
+    show_sender_callback
 )
 
-async def main():
-    logging.basicConfig(level=logging.INFO)
-    await init_db()
 
-    bot = Bot(token=BOT_TOKEN)
-    dp = Dispatcher()
+class NoProxyHTTPXRequest(HTTPXRequest):
+    def _build_client(self):
+        return httpx.AsyncClient(
+            proxy=None,
+            trust_env=False,
+            timeout=self._client_kwargs.get('timeout', 60.0)
+        )
 
-    dp.include_router(start.router)
-    dp.include_router(registration.router)
-    dp.include_router(menu.router)
-    dp.include_router(profile.router)
-    dp.include_router(rating.router)
-    dp.include_router(who_rated_me.router)
-    dp.include_router(messages.router)
-    dp.include_router(complaints.router)
-    dp.include_router(admin.router)
 
-    await dp.start_polling(bot)
+def main():
+    for var in ['HTTP_PROXY', 'HTTPS_PROXY', 'SOCKS_PROXY', 'ALL_PROXY',
+                'http_proxy', 'https_proxy', 'socks_proxy', 'all_proxy']:
+        os.environ.pop(var, None)
 
-if __name__ == "__main__":
-    asyncio.run(main())
+    init_db()
+
+    request = NoProxyHTTPXRequest(
+        proxy=None,
+        read_timeout=60,
+        connect_timeout=60,
+        write_timeout=60,
+        pool_timeout=60
+    )
+
+    application = Application.builder() \
+        .token(TOKEN) \
+        .request(request) \
+        .get_updates_request(request) \
+        .build()
+
+    application.add_handler(CommandHandler("start", start))
+    application.add_handler(CommandHandler("help", help_command))
+    application.add_handler(CommandHandler("who", who_command))
+
+    application.add_handler(
+        MessageHandler(
+            filters.ALL & ~filters.COMMAND,
+            handle_all_messages
+        )
+    )
+
+    application.add_handler(CallbackQueryHandler(cancel_send_callback, pattern="^cancel_send$"))
+    application.add_handler(CallbackQueryHandler(show_sender_callback, pattern="^show_sender_"))
+
+    print("🤖 Бот запущен...")
+    application.run_polling()
+
+
+if __name__ == '__main__':
+    main()

@@ -1,12 +1,12 @@
-import os
-from dotenv import load_dotenv
+import logging
 
-load_dotenv()
+TOKEN = '8856938962:AAFGV4iJ5jKenuGnOfeCGI0jA-kSEiLGAKM'
 
-BOT_TOKEN = os.getenv("BOT_TOKEN")
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///database.db")
-ADMIN_IDS = list(map(int, os.getenv("ADMIN_IDS", "").split(","))) if os.getenv("ADMIN_IDS") else []
-ADMIN_CHAT_ID = int(os.getenv("ADMIN_CHAT_ID", 0))
+# ТОЛЬКО ОДИН АДМИНИСТРАТОР
+ADMIN_IDS = [8827371012, 6639235759]   # или просто [8827371012], если второй не нужен
 
-RATE_LIMIT_PER_HOUR_UNVERIFIED = int(os.getenv("RATE_LIMIT_PER_HOUR_UNVERIFIED", 100))
-RATE_LIMIT_PER_HOUR_VERIFIED = int(os.getenv("RATE_LIMIT_PER_HOUR_VERIFIED", 200))
+logging.basicConfig(
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    level=logging.INFO
+)
+logger = logging.getLogger(__name__)
